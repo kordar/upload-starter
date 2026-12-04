@@ -30,21 +30,22 @@ gocfgmodulefx.Register(uploadstarterfx.StarterModule("upload"))
 TOML 配置：
 
 ```toml
-[upload.sys]
-driver = "cos"
-bucket = "my-bucket"
-region = "ap-guangzhou"
-secret_id = "AKID****"
-secret_key = "****"
-domain = "https://cdn.example.com"
-max_size = 10485760
-
+# 默认/通用上传实例（系统资源、业务附件等）
 [upload.file]
 driver = "local"
-bucket = "files"
-root = "/data/uploads"
-domain = "/static"
-max_size = 5242880
+bucket = "uploads"
+root = "./data"
+domain = "/static/file/"
+max_size = 10485760
+
+# 扩展备用实例（按需启用）
+# [upload.sys]
+# driver = "cos"
+# bucket = "my-bucket"
+# region = "ap-guangzhou"
+# secret_id = "AKID****"
+# secret_key = "****"
+# domain = "https://cdn.example.com"
 ```
 
 注入到业务模块：
@@ -52,8 +53,8 @@ max_size = 5242880
 ```go
 type MyService struct {
     fx.In
-    Sys  goupload.BucketUploader `name:"upload.sys"`
-    File goupload.BucketUploader `name:"upload.file" optional:"true"`
+    File goupload.BucketUploader `name:"upload.file"`
+    Sys  goupload.BucketUploader `name:"upload.sys" optional:"true"` // 扩展备用
 }
 ```
 
@@ -64,14 +65,14 @@ import upload "github.com/kordar/upload-starter"
 
 m := upload.NewUploadModule("upload", nil, nil)
 m.Load(map[string]any{
-    "sys": map[string]any{
-        "driver": "cos", "bucket": "my-bucket",
-        "region": "ap-guangzhou", "secret_id": "AKID", "secret_key": "KEY",
+    "file": map[string]any{
+        "driver": "local", "bucket": "uploads",
+        "root": "./data", "domain": "/static/file/",
     },
 })
 
 // 运行时检查
-if upload.HasUploadInstance("sys") { ... }
+if upload.HasUploadInstance("file") { ... }
 ```
 
 ## 配置项参考
@@ -86,6 +87,8 @@ if upload.HasUploadInstance("sys") { ... }
 | `secret_id` | COS | 是 | 腾讯云 SecretId |
 | `secret_key` | COS | 是 | 腾讯云 SecretKey |
 | `root` | Local | 是 | 本地存储根目录 |
+
+约定：`file` 为默认通用实例；`sys` 等其他 id 作为扩展备用，按业务需要注入。
 
 ## 依赖
 

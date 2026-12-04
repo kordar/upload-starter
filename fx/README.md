@@ -21,24 +21,24 @@ gocfgmodulefx.Register(uploadstarterfx.StarterModule("upload"))
 
 ### 2. 配置（TOML）
 
-每个子段代表一个独立的上传实例，key 即为实例 ID：
+每个子段代表一个独立的上传实例，key 即为实例 ID。约定 `file` 为默认通用实例，`sys` 等为扩展备用：
 
 ```toml
-[upload.sys]
-driver = "cos"
-bucket = "my-bucket"
-region = "ap-guangzhou"
-secret_id = "AKID****"
-secret_key = "****"
-domain = "https://cdn.example.com"
-max_size = 10485760
-
 [upload.file]
 driver = "local"
-bucket = "files"
-root = "/data/uploads"
-domain = "/static"
-max_size = 5242880
+bucket = "uploads"
+root = "./data"
+domain = "/static/file/"
+max_size = 10485760
+
+# 扩展备用（可选）
+# [upload.sys]
+# driver = "cos"
+# bucket = "my-bucket"
+# region = "ap-guangzhou"
+# secret_id = "AKID****"
+# secret_key = "****"
+# domain = "https://cdn.example.com"
 ```
 
 ### 3. 在业务模块中注入
@@ -48,8 +48,8 @@ max_size = 5242880
 ```go
 type MyService struct {
     fx.In
-    SysUploader  goupload.BucketUploader `name:"upload.sys"`
-    FileUploader goupload.BucketUploader `name:"upload.file" optional:"true"`
+    FileUploader goupload.BucketUploader `name:"upload.file"`
+    SysUploader  goupload.BucketUploader `name:"upload.sys" optional:"true"`
 }
 ```
 
